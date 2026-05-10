@@ -8,9 +8,7 @@
     "alarms",
     "notifications",
     "storage",
-    "contextMenus",
-    "scripting",
-    "activeTab"
+    "contextMenus"
   ],
   "background": {
     "service_worker": "background.js"

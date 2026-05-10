@@ -318,6 +318,7 @@ async function snooze() {
 }
 
 async function onSnoozeEnd() {
+  if (!session) return;
   snoozed = false;
   await chrome.storage.local.set({ snoozed: false });
 

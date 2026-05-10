@@ -7,8 +7,9 @@ document.getElementById('settingsLink').addEventListener('click', (e) => {
   chrome.runtime.openOptionsPage();
 });
 
+// Takes milliseconds (unlike background.js/content.js which take seconds)
 function formatDuration(ms) {
-  const s = Math.round(ms / 1000);
+  const s = Math.round(Math.max(0, ms / 1000));
   if (s < 60) return s + 's';
   const m = Math.floor(s / 60);
   const rem = s % 60;
