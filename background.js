@@ -234,11 +234,13 @@ async function triggerStage2(settings) {
   const awayLabel = formatDuration(awaySeconds);
   const snoozeLabel = formatDuration(settings.snoozeDuration);
 
-  chrome.notifications.create('focusNag', {
+  await chrome.notifications.create('focusNag', {
     type: 'basic',
     iconUrl: 'icons/icon48.png',
     title: 'Away for ' + awayLabel + ' — get back to it',
     message: 'Focus tab: ' + session.focusTabTitle,
+    // Note: notification action buttons do not fire on macOS — the popup and
+    // stage-3 overlay provide the snooze/go-back paths on that platform.
     buttons: [
       { title: '← Go back now' },
       { title: 'Snooze ' + snoozeLabel },
