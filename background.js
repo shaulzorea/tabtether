@@ -1,7 +1,6 @@
 // background.js
 
 const DEFAULT_SETTINGS = {
-  stage1Delay: 30,
   stage2Delay: 120,
   stage3Delay: 300,
   snoozeDuration: 300,
@@ -50,8 +49,6 @@ async function restoreSession() {
     const settings = await getSettings();
     chrome.alarms.create('snooze', { delayInMinutes: settings.snoozeDuration / 60 });
   }
-
-  if (session) updateBadge();
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
@@ -78,9 +75,6 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
   await chrome.storage.local.set({ session, awayStartTime: null, snoozed: false });
 
-  chrome.action.setBadgeText({ text: '' });
-  chrome.action.setBadgeBackgroundColor({ color: '#22c55e' });
-
   const activeTab = await getActiveTab();
   if (activeTab && activeTab.id !== session.focusTabId) {
     await startAwayTimer();
@@ -93,7 +87,6 @@ async function endSession() {
   snoozed = false;
   await chrome.alarms.clearAll();
   await chrome.storage.local.set({ session: null, awayStartTime: null, snoozed: false });
-  chrome.action.setBadgeText({ text: '' });
   await hideOverlayOnAllTabs();
 }
 
@@ -102,20 +95,6 @@ async function endSession() {
 async function getActiveTab() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   return tab || null;
-}
-
-function updateBadge() {
-  if (!session) return;
-  if (snoozed) {
-    chrome.action.setBadgeText({ text: 'Z' });
-    chrome.action.setBadgeBackgroundColor({ color: '#6b7280' });
-  } else if (awayStartTime) {
-    chrome.action.setBadgeText({ text: '!' });
-    chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
-  } else {
-    chrome.action.setBadgeText({ text: '' });
-    chrome.action.setBadgeBackgroundColor({ color: '#22c55e' });
-  }
 }
 
 async function hideOverlayOnAllTabs() {
@@ -173,7 +152,6 @@ async function startAwayTimer() {
 
   const settings = await getSettings();
   await scheduleAlarms(settings, 0);
-  updateBadge();
 }
 
 async function onReturnToFocusTab() {
@@ -184,8 +162,6 @@ async function onReturnToFocusTab() {
   await chrome.alarms.clearAll();
   await chrome.storage.local.set({ awayStartTime: null, snoozed: false });
 
-  chrome.action.setBadgeText({ text: '' });
-  chrome.action.setBadgeBackgroundColor({ color: '#22c55e' });
   await chrome.notifications.clear('focusNag').catch(() => {});
   await hideOverlayOnAllTabs();
 }
@@ -195,15 +171,8 @@ async function onReturnToFocusTab() {
 async function scheduleAlarms(settings, elapsedSeconds) {
   await chrome.alarms.clearAll();
 
-  const remaining1 = Math.max(0, settings.stage1Delay - elapsedSeconds);
   const remaining2 = Math.max(0, settings.stage2Delay - elapsedSeconds);
   const remaining3 = Math.max(0, settings.stage3Delay - elapsedSeconds);
-
-  if (remaining1 > 0) {
-    chrome.alarms.create('stage1', { delayInMinutes: remaining1 / 60 });
-  } else {
-    await triggerStage1();
-  }
 
   if (remaining2 > 0) {
     chrome.alarms.create('stage2', { delayInMinutes: remaining2 / 60 });
@@ -223,20 +192,13 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (!awayStartTime && alarm.name !== 'snooze') return;
   const settings = await getSettings();
   switch (alarm.name) {
-    case 'stage1': await triggerStage1(); break;
     case 'stage2': await triggerStage2(settings); break;
     case 'stage3': await triggerStage3(settings); break;
     case 'snooze': await onSnoozeEnd(); break;
   }
 });
 
-async function triggerStage1() {
-  chrome.action.setBadgeText({ text: '!' });
-  chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
-}
-
 async function triggerStage2(settings) {
-  await triggerStage1();
   const awaySeconds = awayStartTime ? Math.round((Date.now() - awayStartTime) / 1000) : 0;
   const awayLabel = formatDuration(awaySeconds);
   const snoozeLabel = formatDuration(settings.snoozeDuration);
@@ -257,9 +219,9 @@ async function triggerStage2(settings) {
 }
 
 async function triggerStage3(settings) {
-  await triggerStage1();
   const awaySeconds = awayStartTime ? Math.round((Date.now() - awayStartTime) / 1000) : 0;
   const activeTab = await getActiveTab();
+  // Best-effort: content script may not be injected on restricted pages
   if (activeTab && activeTab.id) {
     chrome.tabs.sendMessage(activeTab.id, {
       type: 'SHOW_OVERLAY',
@@ -309,8 +271,6 @@ async function snooze() {
   await chrome.alarms.clearAll();
   await chrome.storage.local.set({ snoozed: true, awayStartTime: null });
 
-  chrome.action.setBadgeText({ text: 'Z' });
-  chrome.action.setBadgeBackgroundColor({ color: '#6b7280' });
   await hideOverlayOnAllTabs();
 
   const settings = await getSettings();

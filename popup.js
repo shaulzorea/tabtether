@@ -18,9 +18,8 @@ function formatDuration(ms) {
 
 function getStageLabelText(awayMs, settings) {
   const s = awayMs / 1000;
-  if (s >= settings.stage3Delay) return 'Stage 3 — overlay active';
-  if (s >= settings.stage2Delay) return 'Stage 2 — notification sent';
-  if (s >= settings.stage1Delay) return 'Stage 1 — badge shown';
+  if (s >= settings.stage3Delay) return 'Overlay active';
+  if (s >= settings.stage2Delay) return 'Notification sent';
   return null;
 }
 
