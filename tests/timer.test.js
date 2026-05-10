@@ -17,6 +17,11 @@ describe('formatDuration', () => {
     expect(formatDuration(120)).toBe('2m');
     expect(formatDuration(125)).toBe('2m 5s');
   });
+
+  test('negative or fractional input is clamped and rounded', () => {
+    expect(formatDuration(-5)).toBe('0s');
+    expect(formatDuration(90.7)).toBe('1m 31s');
+  });
 });
 
 describe('DEFAULT_SETTINGS', () => {
@@ -74,5 +79,13 @@ describe('validateSettings', () => {
 
   test('equal stages returns error', () => {
     expect(validateSettings({ stage1Delay: 30, stage2Delay: 30, stage3Delay: 300 })).toMatch(/increasing/);
+  });
+
+  test('non-positive delay returns error', () => {
+    expect(validateSettings({ stage1Delay: 0, stage2Delay: 120, stage3Delay: 300 })).toMatch(/positive/);
+  });
+
+  test('NaN delay returns error', () => {
+    expect(validateSettings({ stage1Delay: NaN, stage2Delay: 120, stage3Delay: 300 })).toMatch(/positive/);
   });
 });
