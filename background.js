@@ -1,0 +1,1 @@
+// Focus background service worker

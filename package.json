@@ -1,0 +1,13 @@
+{
+  "name": "focus-chrome",
+  "version": "1.0.0",
+  "description": "Stay tethered to your focus tab",
+  "scripts": {
+    "test": "jest",
+    "generate-icons": "node scripts/generate-icons.js"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "pngjs": "^7.0.0"
+  }
+}
