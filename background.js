@@ -219,7 +219,8 @@ async function scheduleAlarms(settings, elapsedSeconds) {
 }
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
-  if (!session || !awayStartTime) return;
+  if (!session) return;
+  if (!awayStartTime && alarm.name !== 'snooze') return;
   const settings = await getSettings();
   switch (alarm.name) {
     case 'stage1': await triggerStage1(); break;
