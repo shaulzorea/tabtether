@@ -55,7 +55,16 @@ function buildActiveView(session, awayMs, isAway, snoozed, settings) {
   const actions = document.createElement('div');
   actions.className = 'actions';
 
-  if (isAway && !snoozed) {
+  if (snoozed) {
+    const wakeBtn = document.createElement('button');
+    wakeBtn.className = 'btn-snooze';
+    wakeBtn.textContent = 'Cancel snooze';
+    wakeBtn.addEventListener('click', async () => {
+      await chrome.runtime.sendMessage({ type: 'WAKE_UP' });
+      render();
+    });
+    actions.appendChild(wakeBtn);
+  } else if (isAway) {
     const snoozeBtn = document.createElement('button');
     snoozeBtn.className = 'btn-snooze';
     snoozeBtn.textContent = 'Snooze ' + formatDuration(settings.snoozeDuration * 1000);

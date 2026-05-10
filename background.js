@@ -351,6 +351,9 @@ async function handleMessage(msg) {
     case 'GO_BACK':
       await goToFocusTab();
       return { ok: true };
+    case 'WAKE_UP':
+      await onSnoozeEnd();
+      return { ok: true };
     default:
       return null;
   }
