@@ -19,10 +19,12 @@ chrome.runtime.onInstalled.addListener(onInstalled);
 chrome.runtime.onStartup.addListener(restoreSession);
 
 async function onInstalled() {
-  chrome.contextMenus.create({
-    id: 'setFocusTab',
-    title: 'Set as Focus Tab',
-    contexts: ['page'],
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: 'setFocusTab',
+      title: 'Set as Focus Tab',
+      contexts: ['page'],
+    });
   });
   const stored = await chrome.storage.local.get('settings');
   if (!stored.settings) {
