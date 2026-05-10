@@ -27,6 +27,13 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
   const errorEl = document.getElementById('errorMsg');
   const savedEl = document.getElementById('savedMsg');
 
+  if ([stage1, stage2, stage3, snooze].some(v => isNaN(v) || v <= 0)) {
+    errorEl.textContent = 'All delays must be positive numbers.';
+    errorEl.style.display = 'block';
+    savedEl.style.display = 'none';
+    return;
+  }
+
   if (stage1 >= stage2 || stage2 >= stage3) {
     errorEl.textContent = 'Stage delays must increase: Stage 1 < Stage 2 < Stage 3';
     errorEl.style.display = 'block';
