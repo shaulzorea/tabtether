@@ -1,8 +1,6 @@
 // content.js
 let overlay = null;
 let focusBar = null;
-let originalFaviconEl = null;
-let originalFaviconHref = null;
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'SHOW_OVERLAY') {
@@ -113,23 +111,23 @@ function showFocusIndicator() {
     document.documentElement.appendChild(focusBar);
   }
 
-  if (!originalFaviconEl) {
-    originalFaviconEl = document.querySelector("link[rel~='icon']");
-    originalFaviconHref = originalFaviconEl ? originalFaviconEl.href : null;
+  // Always append a new link — Chrome uses the last <link rel="icon">,
+  // so appending forces an immediate favicon update without modifying the original.
+  let link = document.getElementById('__focus_favicon__');
+  if (!link) {
+    link = document.createElement('link');
+    link.id = '__focus_favicon__';
+    link.rel = 'icon';
+    link.type = 'image/svg+xml';
+    document.head.appendChild(link);
   }
-  const favicon = originalFaviconEl || document.createElement('link');
-  favicon.rel = 'icon';
-  favicon.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="%2322c55e"/><circle cx="16" cy="16" r="5" fill="white"/></svg>';
-  if (!originalFaviconEl) document.head.appendChild(favicon);
+  link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="%2322c55e"/><circle cx="16" cy="16" r="5" fill="white"/></svg>';
 }
 
 function hideFocusIndicator() {
   if (focusBar) { focusBar.remove(); focusBar = null; }
-  if (originalFaviconEl && originalFaviconHref !== null) {
-    originalFaviconEl.href = originalFaviconHref;
-  }
-  originalFaviconEl = null;
-  originalFaviconHref = null;
+  const link = document.getElementById('__focus_favicon__');
+  if (link) link.remove(); // removing our link lets the browser fall back to the original
 }
 
 function formatDuration(seconds) {
