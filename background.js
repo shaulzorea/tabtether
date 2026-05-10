@@ -180,6 +180,6 @@ async function onReturnToFocusTab() {
 
   chrome.action.setBadgeText({ text: '' });
   chrome.action.setBadgeBackgroundColor({ color: '#22c55e' });
-  chrome.notifications.clear('focusNag').catch(() => {});
+  await chrome.notifications.clear('focusNag').catch(() => {});
   await hideOverlayOnAllTabs();
 }
