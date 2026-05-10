@@ -1,7 +1,8 @@
 // content.js
+const FOCUS_PREFIX = '🎯 ';
 let overlay = null;
 let focusBar = null;
-let faviconObserver = null;
+let titleObserver = null;
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'SHOW_OVERLAY') {
@@ -112,40 +113,30 @@ function showFocusIndicator() {
     document.documentElement.appendChild(focusBar);
   }
 
-  applyFavicon();
-
-  // SPAs like Google Docs continuously rewrite their favicon. Watch head for
-  // any changes and ensure our link stays last (Chrome uses the last <link rel="icon">).
-  if (!faviconObserver) {
-    faviconObserver = new MutationObserver(() => {
-      const link = document.getElementById('__focus_favicon__');
-      if (!link) {
-        applyFavicon();
-      } else if (link !== document.head.lastElementChild) {
-        document.head.appendChild(link); // move back to last position
-      }
-    });
-    faviconObserver.observe(document.head, { childList: true, subtree: false });
+  if (!document.title.startsWith(FOCUS_PREFIX)) {
+    document.title = FOCUS_PREFIX + document.title;
   }
-}
 
-function applyFavicon() {
-  let link = document.getElementById('__focus_favicon__');
-  if (!link) {
-    link = document.createElement('link');
-    link.id = '__focus_favicon__';
-    link.rel = 'icon';
-    link.type = 'image/svg+xml';
+  // SPAs continuously rewrite the title element; re-apply prefix when they do.
+  if (!titleObserver) {
+    const titleEl = document.querySelector('title');
+    if (titleEl) {
+      titleObserver = new MutationObserver(() => {
+        if (!document.title.startsWith(FOCUS_PREFIX)) {
+          document.title = FOCUS_PREFIX + document.title;
+        }
+      });
+      titleObserver.observe(titleEl, { childList: true });
+    }
   }
-  link.href = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="%2322c55e"/><circle cx="16" cy="16" r="5" fill="white"/></svg>';
-  document.head.appendChild(link); // append (or re-append) to ensure it's last
 }
 
 function hideFocusIndicator() {
-  if (faviconObserver) { faviconObserver.disconnect(); faviconObserver = null; }
+  if (titleObserver) { titleObserver.disconnect(); titleObserver = null; }
   if (focusBar) { focusBar.remove(); focusBar = null; }
-  const link = document.getElementById('__focus_favicon__');
-  if (link) link.remove();
+  if (document.title.startsWith(FOCUS_PREFIX)) {
+    document.title = document.title.slice(FOCUS_PREFIX.length);
+  }
 }
 
 function formatDuration(seconds) {

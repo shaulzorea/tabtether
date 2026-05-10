@@ -29,7 +29,6 @@ describe('DEFAULT_SETTINGS', () => {
     expect(DEFAULT_SETTINGS.stage2Delay).toBe(120);
     expect(DEFAULT_SETTINGS.stage3Delay).toBe(300);
     expect(DEFAULT_SETTINGS.snoozeDuration).toBe(300);
-    expect(DEFAULT_SETTINGS.soundEnabled).toBe(false);
   });
 });
 

@@ -4,7 +4,6 @@ const DEFAULT_SETTINGS = {
   stage2Delay: 120,
   stage3Delay: 300,
   snoozeDuration: 300,
-  soundEnabled: false,
 };
 
 // In-memory state (backed by chrome.storage.local)

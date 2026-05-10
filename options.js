@@ -3,7 +3,6 @@ const DEFAULT_SETTINGS = {
   stage2Delay: 120,
   stage3Delay: 300,
   snoozeDuration: 300,
-  soundEnabled: false,
 };
 
 async function load() {
@@ -12,14 +11,12 @@ async function load() {
   document.getElementById('stage2').value = s.stage2Delay;
   document.getElementById('stage3').value = s.stage3Delay;
   document.getElementById('snooze').value = s.snoozeDuration;
-  document.getElementById('sound').checked = s.soundEnabled;
 }
 
 document.getElementById('saveBtn').addEventListener('click', async () => {
   const stage2 = parseInt(document.getElementById('stage2').value, 10);
   const stage3 = parseInt(document.getElementById('stage3').value, 10);
   const snooze = parseInt(document.getElementById('snooze').value, 10);
-  const sound = document.getElementById('sound').checked;
 
   const errorEl = document.getElementById('errorMsg');
   const savedEl = document.getElementById('savedMsg');
@@ -40,7 +37,7 @@ document.getElementById('saveBtn').addEventListener('click', async () => {
 
   errorEl.style.display = 'none';
   await chrome.storage.local.set({
-    settings: { stage2Delay: stage2, stage3Delay: stage3, snoozeDuration: snooze, soundEnabled: sound },
+    settings: { stage2Delay: stage2, stage3Delay: stage3, snoozeDuration: snooze },
   });
   savedEl.style.display = 'block';
   setTimeout(() => { savedEl.style.display = 'none'; }, 2000);
