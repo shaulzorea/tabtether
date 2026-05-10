@@ -332,7 +332,7 @@ async function onSnoozeEnd() {
 // ── Message Handler ───────────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  handleMessage(msg).then(sendResponse);
+  handleMessage(msg).then(sendResponse).catch(err => sendResponse({ error: err?.message || 'Unknown error' }));
   return true;
 });
 
