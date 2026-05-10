@@ -183,3 +183,109 @@ async function onReturnToFocusTab() {
   await chrome.notifications.clear('focusNag').catch(() => {});
   await hideOverlayOnAllTabs();
 }
+
+// ── Alarms & Escalation ───────────────────────────────────────────────────────
+
+async function scheduleAlarms(settings, elapsedSeconds) {
+  await chrome.alarms.clearAll();
+
+  const remaining1 = Math.max(0, settings.stage1Delay - elapsedSeconds);
+  const remaining2 = Math.max(0, settings.stage2Delay - elapsedSeconds);
+  const remaining3 = Math.max(0, settings.stage3Delay - elapsedSeconds);
+
+  if (remaining1 > 0) {
+    chrome.alarms.create('stage1', { delayInMinutes: remaining1 / 60 });
+  } else {
+    await triggerStage1();
+  }
+
+  if (remaining2 > 0) {
+    chrome.alarms.create('stage2', { delayInMinutes: remaining2 / 60 });
+  } else {
+    await triggerStage2(settings);
+  }
+
+  if (remaining3 > 0) {
+    chrome.alarms.create('stage3', { delayInMinutes: remaining3 / 60 });
+  } else {
+    await triggerStage3(settings);
+  }
+}
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (!session || !awayStartTime) return;
+  const settings = await getSettings();
+  switch (alarm.name) {
+    case 'stage1': await triggerStage1(); break;
+    case 'stage2': await triggerStage2(settings); break;
+    case 'stage3': await triggerStage3(settings); break;
+    case 'snooze': await onSnoozeEnd(); break;
+  }
+});
+
+async function triggerStage1() {
+  chrome.action.setBadgeText({ text: '!' });
+  chrome.action.setBadgeBackgroundColor({ color: '#ef4444' });
+}
+
+async function triggerStage2(settings) {
+  await triggerStage1();
+  const awaySeconds = awayStartTime ? Math.round((Date.now() - awayStartTime) / 1000) : 0;
+  const awayLabel = formatDuration(awaySeconds);
+  const snoozeLabel = formatDuration(settings.snoozeDuration);
+
+  chrome.notifications.create('focusNag', {
+    type: 'basic',
+    iconUrl: 'icons/icon48.png',
+    title: 'Away for ' + awayLabel + ' — get back to it',
+    message: 'Focus tab: ' + session.focusTabTitle,
+    buttons: [
+      { title: '← Go back now' },
+      { title: 'Snooze ' + snoozeLabel },
+    ],
+    requireInteraction: false,
+  });
+}
+
+async function triggerStage3(settings) {
+  await triggerStage1();
+  const awaySeconds = awayStartTime ? Math.round((Date.now() - awayStartTime) / 1000) : 0;
+  const activeTab = await getActiveTab();
+  if (activeTab && activeTab.id) {
+    chrome.tabs.sendMessage(activeTab.id, {
+      type: 'SHOW_OVERLAY',
+      focusTabTitle: session.focusTabTitle,
+      awaySeconds,
+      snoozeDuration: settings.snoozeDuration,
+    }).catch(() => {});
+  }
+}
+
+chrome.notifications.onButtonClicked.addListener(async (notifId, buttonIndex) => {
+  if (notifId !== 'focusNag') return;
+  chrome.notifications.clear('focusNag');
+  if (buttonIndex === 0) {
+    await goToFocusTab();
+  } else {
+    await snooze();
+  }
+});
+
+async function goToFocusTab() {
+  if (!session) return;
+  try {
+    await chrome.tabs.update(session.focusTabId, { active: true });
+    const tab = await chrome.tabs.get(session.focusTabId);
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } catch {
+    // Tab was closed; onRemoved will end the session
+  }
+}
+
+function formatDuration(seconds) {
+  seconds = Math.round(Math.max(0, seconds));
+  if (seconds < 60) return seconds + 's';
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s > 0 ? m + 'm ' + s + 's' : m + 'm';
+}
