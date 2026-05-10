@@ -49,6 +49,10 @@ async function restoreSession() {
     const settings = await getSettings();
     chrome.alarms.create('snooze', { delayInMinutes: settings.snoozeDuration / 60 });
   }
+
+  if (session) {
+    chrome.tabs.sendMessage(session.focusTabId, { type: 'SHOW_FOCUS_INDICATOR' }).catch(() => {});
+  }
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────
@@ -75,6 +79,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
   await chrome.storage.local.set({ session, awayStartTime: null, snoozed: false });
 
+  chrome.tabs.sendMessage(session.focusTabId, { type: 'SHOW_FOCUS_INDICATOR' }).catch(() => {});
+
   const activeTab = await getActiveTab();
   if (activeTab && activeTab.id !== session.focusTabId) {
     await startAwayTimer();
@@ -82,6 +88,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 async function endSession() {
+  if (session) {
+    chrome.tabs.sendMessage(session.focusTabId, { type: 'HIDE_FOCUS_INDICATOR' }).catch(() => {});
+  }
   session = null;
   awayStartTime = null;
   snoozed = false;
@@ -140,6 +149,13 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
     title: 'Focus session ended',
     message: 'Your focus tab was closed.',
   });
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (!session || tabId !== session.focusTabId) return;
+  if (changeInfo.status === 'complete') {
+    chrome.tabs.sendMessage(session.focusTabId, { type: 'SHOW_FOCUS_INDICATOR' }).catch(() => {});
+  }
 });
 
 async function startAwayTimer() {
