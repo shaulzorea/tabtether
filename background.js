@@ -45,6 +45,12 @@ async function restoreSession() {
     await scheduleAlarms(settings, elapsedSeconds);
   }
 
+  if (session && snoozed && !awayStartTime) {
+    // Chrome restarted while snoozed — snooze alarm is gone; reschedule with full duration
+    const settings = await getSettings();
+    chrome.alarms.create('snooze', { delayInMinutes: settings.snoozeDuration / 60 });
+  }
+
   if (session) updateBadge();
 }
 
@@ -290,4 +296,61 @@ function formatDuration(seconds) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return s > 0 ? m + 'm ' + s + 's' : m + 'm';
+}
+
+// ── Snooze ────────────────────────────────────────────────────────────────────
+
+async function snooze() {
+  if (!session) return;
+
+  snoozed = true;
+  awayStartTime = null;
+  await chrome.alarms.clearAll();
+  await chrome.storage.local.set({ snoozed: true, awayStartTime: null });
+
+  chrome.action.setBadgeText({ text: 'Z' });
+  chrome.action.setBadgeBackgroundColor({ color: '#6b7280' });
+  await hideOverlayOnAllTabs();
+
+  const settings = await getSettings();
+  chrome.alarms.create('snooze', { delayInMinutes: settings.snoozeDuration / 60 });
+}
+
+async function onSnoozeEnd() {
+  snoozed = false;
+  await chrome.storage.local.set({ snoozed: false });
+
+  const activeTab = await getActiveTab();
+  if (activeTab && session && activeTab.id === session.focusTabId) {
+    await onReturnToFocusTab();
+  } else {
+    await startAwayTimer();
+  }
+}
+
+// ── Message Handler ───────────────────────────────────────────────────────────
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  handleMessage(msg).then(sendResponse);
+  return true;
+});
+
+async function handleMessage(msg) {
+  switch (msg.type) {
+    case 'GET_STATUS': {
+      const settings = await getSettings();
+      return { session, awayStartTime, snoozed, settings };
+    }
+    case 'STOP_SESSION':
+      await endSession();
+      return { ok: true };
+    case 'SNOOZE':
+      await snooze();
+      return { ok: true };
+    case 'GO_BACK':
+      await goToFocusTab();
+      return { ok: true };
+    default:
+      return null;
+  }
 }
