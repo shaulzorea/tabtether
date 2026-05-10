@@ -120,3 +120,66 @@ async function hideOverlayOnAllTabs() {
     }
   }
 }
+
+// ── Tab & Window Tracking ─────────────────────────────────────────────────────
+
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  if (!session) return;
+  if (tabId === session.focusTabId) {
+    await onReturnToFocusTab();
+  } else {
+    await startAwayTimer();
+  }
+});
+
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  if (!session) return;
+  if (windowId === chrome.windows.WINDOW_ID_NONE) {
+    await startAwayTimer();
+  } else {
+    const activeTab = await getActiveTab();
+    if (activeTab && activeTab.id === session.focusTabId) {
+      await onReturnToFocusTab();
+    } else {
+      await startAwayTimer();
+    }
+  }
+});
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  if (!session || tabId !== session.focusTabId) return;
+  await endSession();
+  chrome.notifications.create('focusTabClosed', {
+    type: 'basic',
+    iconUrl: 'icons/icon48.png',
+    title: 'Focus session ended',
+    message: 'Your focus tab was closed.',
+  });
+});
+
+async function startAwayTimer() {
+  if (!session) return;
+  if (awayStartTime) return; // already tracking — don't reset the clock
+
+  awayStartTime = Date.now();
+  snoozed = false;
+  await chrome.storage.local.set({ awayStartTime, snoozed: false });
+
+  const settings = await getSettings();
+  await scheduleAlarms(settings, 0);
+  updateBadge();
+}
+
+async function onReturnToFocusTab() {
+  if (!session) return;
+
+  awayStartTime = null;
+  snoozed = false;
+  await chrome.alarms.clearAll();
+  await chrome.storage.local.set({ awayStartTime: null, snoozed: false });
+
+  chrome.action.setBadgeText({ text: '' });
+  chrome.action.setBadgeBackgroundColor({ color: '#22c55e' });
+  chrome.notifications.clear('focusNag').catch(() => {});
+  await hideOverlayOnAllTabs();
+}
